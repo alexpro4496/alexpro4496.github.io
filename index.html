@@ -1,0 +1,141 @@
+ <!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculateur Dividendes Pro</title>
+  <style>
+    body { font-family: sans-serif; background: #1e1e2e; color: white; display: flex; justify-content: center; padding: 20px; }
+    .box { background: #2a2a3c; padding: 25px; border-radius: 10px; width: 550px; max-width: 100%; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    input, select, button { width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: none; box-sizing: border-box; }
+    button { background: #00d26a; color: black; font-weight: bold; font-size: 16px; cursor: pointer; margin: 16px 0; }
+    .resultat { background: #1e1e2e; padding: 15px; border-radius: 5px; line-height: 1.7; margin-bottom: 16px; }
+    .reel { color: #38bdf8; }
+    .table-container { max-height: 300px; overflow-y: auto; border-radius: 5px; }
+    table { width: 100%; border-collapse: collapse; background: #1e1e2e; font-size: 14px; text-align: right; }
+    th, td { padding: 10px; border-bottom: 1px solid #2a2a3c; }
+    th { background: #151521; position: sticky; top: 0; color: #a6accd; }
+    th:first-child, td:first-child { text-align: center; }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>Calculateur Dividendes Pro</h2>
+
+  <div class="grid">
+    <div>
+      <label>Capital de départ ($) :</label>
+      <input type="number" id="capital" value="1000">
+    </div>
+    <div>
+      <label>Ajout par mois ($) :</label>
+      <input type="number" id="mensuel" value="100">
+    </div>
+    <div>
+      <label>Croissance prix / an (%) :</label>
+      <input type="number" id="croissance" value="5">
+    </div>
+    <div>
+      <label>Rendement dividende / an (%) :</label>
+      <input type="number" id="dividende" value="4">
+    </div>
+    <div>
+      <label>Fréquence dividendes :</label>
+      <select id="frequence">
+        <option value="1">Chaque mois</option>
+        <option value="3" selected>Trimestriel (3 mois)</option>
+        <option value="12">Annuel</option>
+      </select>
+    </div>
+    <div>
+      <label>Impôt dividende (%) :</label>
+      <input type="number" id="impot" value="15">
+    </div>
+    <div>
+      <label>Inflation / an (%) :</label>
+      <input type="number" id="inflation" value="2.5" step="0.1">
+    </div>
+    <div>
+      <label>Durée (années) :</label>
+      <input type="number" id="annees" value="10">
+    </div>
+  </div>
+
+  <button id="btn-calculer">Calculer</button>
+
+  <div class="resultat" id="affichage">Clique sur Calculer</div>
+
+  <div class="table-container" id="zone-tableau" style="display: none;">
+    <table>
+      <thead>
+        <tr>
+          <th>Année</th>
+          <th>Déposé</th>
+          <th>Dividendes</th>
+          <th>Capital Brut</th>
+          <th>Réel (Inflation)</th>
+        </tr>
+      </thead>
+      <tbody id="corps-tableau"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  document.getElementById("btn-calculer").addEventListener("click", function() {
+    let capital = Number(document.getElementById("capital").value);
+    let mensuel = Number(document.getElementById("mensuel").value);
+    let croissanceAn = Number(document.getElementById("croissance").value) / 100;
+    let dividendeAn = Number(document.getElementById("dividende").value) / 100;
+    let frequence = Number(document.getElementById("frequence").value);
+    let impot = Number(document.getElementById("impot").value) / 100;
+    let inflationAn = Number(document.getElementById("inflation").value) / 100;
+    let annees = Number(document.getElementById("annees").value);
+
+    let croissanceMois = Math.pow(1 + croissanceAn, 1/12) - 1;
+    let totalDepose = capital;
+    let totalDiv = 0;
+    let lignesHTML = "";
+
+    for (let mois = 1; mois <= annees * 12; mois++) {
+      capital = (capital + mensuel) * (1 + croissanceMois);
+      totalDepose += mensuel;
+
+      if (mois % frequence === 0) {
+        let tauxPeriode = dividendeAn * (frequence / 12);
+        let divNet = capital * tauxPeriode * (1 - impot);
+        capital += divNet;
+        totalDiv += divNet;
+      }
+
+      if (mois % 12 === 0) {
+        let anneeActuelle = mois / 12;
+        let capitalReel = capital / Math.pow(1 + inflationAn, anneeActuelle);
+
+        lignesHTML += `
+          <tr>
+            <td>${anneeActuelle}</td>
+            <td>${totalDepose.toFixed(0)} $</td>
+            <td>${totalDiv.toFixed(0)} $</td>
+            <td><b>${capital.toFixed(0)} $</b></td>
+            <td class="reel">${capitalReel.toFixed(0)} $</td>
+          </tr>
+        `;
+      }
+    }
+
+    let capitalFinalReel = capital / Math.pow(1 + inflationAn, annees);
+
+    document.getElementById("affichage").innerHTML = 
+      `Capital final brut : <b>${capital.toFixed(2)} $</b><br>` +
+      `Pouvoir d'achat réel (après inflation) : <b class="reel">${capitalFinalReel.toFixed(2)} $</b><br>` +
+      `Argent déposé : ${totalDepose.toFixed(2)} $ | Dividendes : ${totalDiv.toFixed(2)} $`;
+
+    document.getElementById("corps-tableau").innerHTML = lignesHTML;
+    document.getElementById("zone-tableau").style.display = "block";
+  });
+</script>
+
+</body>
+</html>
